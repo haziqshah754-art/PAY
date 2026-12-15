@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a0d">
+<title>Pay — NEXTGEN FITNESS</title>
+<style>
+:root{--bg:#090a0d;--panel:#111319;--line:#272b36;--text:#f4f5f7;--muted:#9298a6;--red:#ff343d;--green:#28d69a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 75% -15%,#42151b 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 18px 50px #0008}
+.brand{font-weight:900;letter-spacing:1px;font-size:18px}.brand b{color:var(--red)}
+.label{margin-top:22px;color:var(--muted);font-size:11px;letter-spacing:2px;text-transform:uppercase}
+.amt{font-size:46px;font-weight:800;letter-spacing:-1px;margin:4px 0 2px;color:var(--green)}
+.sub{color:var(--muted);margin:0 0 22px;font-size:13px}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;padding:16px 8px;border-radius:11px;border:1px solid var(--line);background:#171a22;color:var(--text);font:inherit;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
+.btn i{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.btn.gpay i{background:#4285f4}.btn.phonepe i{background:#7b3fe4}.btn.paytm i{background:#00baf2}.btn.other i{background:var(--red)}
+.btn:active{transform:scale(.98);border-color:var(--red)}
+.upi{margin-top:18px;padding:12px;border:1px dashed var(--line);border-radius:11px;font-size:13px;color:var(--muted)}
+.upi b{display:block;color:var(--text);font-size:15px;margin:2px 0 8px;word-break:break-all}
+.upi button{font:inherit;font-size:12px;font-weight:700;color:var(--text);background:#171a22;border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+.note{margin:16px 0 0;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="card">
+ <div class="brand">NEXTGEN <b>FITNESS</b></div>
+ <div class="label">Amount to pay</div>
+ <div class="amt" id="amt">—</div>
+ <p class="sub">Gym membership fee</p>
+ <div class="label" style="margin:0 0 10px">Choose your payment app</div>
+ <div class="apps">
+  <a class="btn gpay" id="gpay" href="#"><i></i>Google Pay</a>
+  <a class="btn phonepe" id="phonepe" href="#"><i></i>PhonePe</a>
+  <a class="btn paytm" id="paytm" href="#"><i></i>Paytm</a>
+  <a class="btn other" id="other" href="#"><i></i>Other UPI app</a>
+ </div>
+ <div class="upi">Or pay manually to UPI ID<b id="upiId"></b><button id="copy" type="button">Copy UPI ID</button></div>
+ <p class="note" id="note"></p>
+</main>
+<script>
+// ===== EDIT THESE IF YOUR DETAILS CHANGE =====
+const CONFIG = {
+  upi:  "haziqshah754@oksbi",
+  name: "NEXTGEN FITNESS",
+  note: "NEXTGEN FITNESS membership"
+};
+// =============================================
+const el = id => document.getElementById(id);
+const enc = encodeURIComponent;
+const q = new URLSearchParams(location.search);
+const a = parseFloat(q.get("a"));
+const valid = isFinite(a) && a > 0 && a <= 200000;
+const params = "pa=" + enc(CONFIG.upi) + "&pn=" + enc(CONFIG.name) + (valid ? "&am=" + a.toFixed(2) : "") + "&cu=INR&tn=" + enc(CONFIG.note);
+const ua = navigator.userAgent;
+const isAndroid = /android/i.test(ua), isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+// Nothing opens automatically: the person picks an app here.
+// Android: each button opens that exact app. iPhone: each app's own link.
+const androidApp = pkg => "intent://pay?" + params + "#Intent;scheme=upi;package=" + pkg + ";end";
+el("gpay").href    = isAndroid ? androidApp("com.google.android.apps.nbu.paisa.user") : "tez://upi/pay?" + params;
+el("phonepe").href = isAndroid ? androidApp("com.phonepe.app")                       : "phonepe://pay?" + params;
+el("paytm").href   = isAndroid ? androidApp("net.one97.paytm")                       : "paytmmp://pay?" + params;
+el("other").href   = "upi://pay?" + params;       // the phone shows its own list of UPI apps
+if (isIOS) el("other").style.display = "none";    // iPhone has no generic UPI link
+
+el("amt").textContent = valid ? "\u20b9" + a.toLocaleString("en-IN", {maximumFractionDigits: 2}) : "Enter in app";
+el("upiId").textContent = CONFIG.upi;
+el("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(CONFIG.upi); el("copy").textContent = "Copied \u2713"; }
+  catch (e) { el("copy").textContent = "Copy: " + CONFIG.upi; }
+};
+el("note").textContent = (isAndroid || isIOS)
+  ? "Tap your app above. If it doesn't open, copy the UPI ID and pay manually."
+  : "Please open this link on your phone to pay with a UPI app.";
+</script>
+</body>
+</html>
